@@ -286,7 +286,11 @@ Primitives these stages orchestrate (all in `cli.py`/`db.py`, no Groq except mat
 - `soopts match-song --title --artist [--lyrics | --lyrics-from F --start-s --end-s]` (`resolve_song_match`)
   — catalog lookup → song_id/null.
 - `soopts add-song --title --artist [--lyrics | --lyrics-from F --start-s --end-s] [--status draft]`
-  (`db.insert_draft_song`) — new draft song.
+  (`db.insert_draft_song`) — new draft song. Refuses if a row with the same title key
+  (`normalize_title_key`: bracketed credits/spacing/punctuation stripped) exists — `--force` skips only
+  the lyrics guard; `--new-version` is required for a same-title row, and is only for a fan-credited
+  different-artist cover or a true homonym. Without fan credit the existing row *is* the BJ's version
+  (2026-12: `휘파람/블랙핑크` draft duplicated the sing-book `휘파람/선우정아`).
 - `soopts set-perf <id> --lyrics-from F/--title-guess/--song-id/--identify-status/--local-review/--start-s/--end-s`
   (`db.update_performance`) — apply the verified/enriched fields. `--lyrics-from` cuts the song span (this
   request's `--start-s/--end-s`, else the row's current ones) out of a saved segments file.
