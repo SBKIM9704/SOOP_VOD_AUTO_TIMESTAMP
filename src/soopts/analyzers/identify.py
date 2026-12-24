@@ -412,3 +412,35 @@ def find_lyrics_matches(
             scored.append((score, e))
     scored.sort(key=lambda x: (-x[0], x[1].title))
     return scored[:limit]
+
+
+_BRACKETED = re.compile(r"\([^)]*\)|\[[^\]]*\]|（[^）]*）")
+
+
+def normalize_title_key(title: str) -> str:
+    """같은 곡 판정용 제목 키 — 괄호 안(원곡자·OST·버전 표기)과 공백·문장부호를 걷어낸다. 순수 함수.
+
+    `휘파람`/`휘파람 (블랙핑크)`, `홀로 아리랑`/`홀로아리랑`, `좋아해 (윤하)`/`좋아해`가 같은 키가 된다.
+    괄호를 통째로 버리는 건 그 안이 거의 항상 곡 정체가 아니라 크레딧이기 때문이다. 괄호만 있는 제목이면
+    괄호를 살려 빈 키가 되지 않게 한다.
+    """
+    stripped = _BRACKETED.sub("", title or "")
+    key = re.sub(r"[^\w가-힣ぁ-んァ-ヴ一-龥]", "", stripped).lower()
+    if key:
+        return key
+    return re.sub(r"[^\w가-힣ぁ-んァ-ヴ一-龥]", "", title or "").lower()
+
+
+def find_same_title(title: str, entries: list[CatalogEntry]) -> list[CatalogEntry]:
+    """`normalize_title_key`가 같은 카탈로그 행들(제목 순). 순수 함수.
+
+    `add-song`의 제목 가드가 쓴다. 가사 가드는 커버곡을 "같은 곡의 다른 가수 버전"으로 보고 `--force`로
+    넘기게 되어 있는데, 팬 크레딧이 없는 VOD에서는 그 판단을 원곡 가수로 채우는 바람에 노래책에 이미 있던
+    BJ의 버전을 두고 중복 draft가 생겼다(2026-12 `휘파람/블랙핑크` — 노래책에는 `휘파람/선우정아`).
+    """
+    key = normalize_title_key(title)
+    if not key:
+        return []
+    hits = [e for e in entries if normalize_title_key(e.title) == key]
+    hits.sort(key=lambda e: (e.title, e.artist or ""))
+    return hits

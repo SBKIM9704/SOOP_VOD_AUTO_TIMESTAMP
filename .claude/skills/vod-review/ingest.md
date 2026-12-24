@@ -61,6 +61,10 @@
    막혀 작업이 끊긴다(perf.md 규칙 ⚠️). 식별은 `title`/`artist`로 하고(모르면 비워 두면
    needs_review로 남는다), 가사는 이 곡들이 perf 단계를 거칠 때 `transcribe --save` →
    `set-perf --lyrics-from`으로 코드가 채운다.
+   **`artist`는 원곡 가수가 아니라 노래책에 있는 버전으로 적는다.** 이 단계는 팬 크레딧이 없는 VOD라
+   가사로 알아본 원곡 가수를 적기 쉬운데, 노래책에 같은 제목이 이미 있으면 그 행의 가수가 이 BJ가
+   부르는 버전이다(`휘파람`은 블랙핑크가 아니라 노래책의 선우정아 — perf.md "팬 크레딧이 없으면" 참조).
+   먼저 `songs`에서 같은 제목을 찾아 그 가수를 쓴다.
    ingest는 카탈로그 매칭 후 `performances`를 기록하고 status를 `analyzed`로 승격한다(멱등).
    미매칭 제목은 `needs_review`로 남아 이후 perf 단계/리뷰 UI에서 해소된다.
 

@@ -324,3 +324,35 @@ def test_find_lyrics_matches_empty_inputs():
     assert identify_module.find_lyrics_matches("", [_lyr("a", "t", "x", "가사")]) == []
     assert identify_module.find_lyrics_matches("가사", []) == []
     assert identify_module.find_lyrics_matches("가사", [_lyr("a", "t", "x", "   ")]) == []
+
+
+def _cat(song_id, title, artist=None):
+    return identify_module.CatalogEntry(song_id=song_id, title=title, artist=artist)
+
+
+def test_normalize_title_key_drops_credits_and_spacing():
+    """괄호 크레딧·띄어쓰기·문장부호가 달라도 같은 곡은 같은 키 — 실제 중복 사례들."""
+    key = identify_module.normalize_title_key
+    assert key("휘파람 (블랙핑크)") == key("휘파람")
+    assert key("홀로 아리랑") == key("홀로아리랑")
+    assert key("좋아해 (윤하)") == key("좋아해")
+    assert key("Eternal Snow ( 달빛천사 OST )") == key("eternal snow")
+    assert key("휘파람") != key("휘파람 소리")
+
+
+def test_normalize_title_key_keeps_bracket_only_title():
+    """괄호뿐인 제목이 빈 키가 되면 모든 곡과 '같은 제목'이 돼 버린다."""
+    assert identify_module.normalize_title_key("(여자)아이들") != ""
+    assert identify_module.normalize_title_key("[ ]") == ""
+
+
+def test_find_same_title_reproduces_whistle_duplicate():
+    """2026-12 사고 재현 — 노래책의 `휘파람/선우정아`가 있으면 `휘파람` 신곡 등록이 걸려야 한다."""
+    catalog = [_cat("sw", "휘파람", "선우정아"), _cat("x", "휘파람 소리", "누군가")]
+    hits = identify_module.find_same_title("휘파람", catalog)
+    assert [e.song_id for e in hits] == ["sw"]
+
+
+def test_find_same_title_empty():
+    assert identify_module.find_same_title("", [_cat("a", "휘파람")]) == []
+    assert identify_module.find_same_title("새 노래", [_cat("a", "휘파람")]) == []

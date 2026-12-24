@@ -484,7 +484,28 @@ def cmd_add_song(args) -> int:
     보고 판단하게 막는 게 목적이므로, 진짜 동명이곡이면 `--force`로 넘긴다.
     """
     from soopts import db
-    from soopts.analyzers.identify import find_lyrics_matches
+    from soopts.analyzers.identify import find_lyrics_matches, find_same_title
+
+    # 제목 가드는 가사 가드와 따로 돈다 — `--force`(가사 가드 우회)로는 넘어가지 않는다.
+    # 같은 제목이 이미 있으면 대개 그게 BJ가 부르는 버전이다. 새 버전 행은 팬 타임라인이
+    # **다른 가수를 직접** 적었을 때만 만든다(`--new-version`). 팬 크레딧 없이 원곡 가수로
+    # draft를 만들면 노래책 행과 중복된다(휘파람/블랙핑크 vs 노래책 휘파람/선우정아).
+    if not args.new_version:
+        same = find_same_title(args.title, db.load_song_catalog())
+        if same:
+            print(
+                "거절: 같은 제목의 곡이 카탈로그에 이미 있습니다 — 그 행에 연결하세요.",
+                file=sys.stderr,
+            )
+            for e in same:
+                print(f"  {e.title!r} / {e.artist!r}  {e.song_id}", file=sys.stderr)
+            print(
+                "  같은 곡(버전 포함)이면 위 song_id를 set-perf --song-id로 연결하세요.\n"
+                "  팬 타임라인이 다른 가수를 직접 적은 커버이거나 진짜 동명이곡이면\n"
+                "  --new-version으로 다시 실행하세요(팬 크레딧이 없으면 쓰지 마세요).",
+                file=sys.stderr,
+            )
+            return 2
 
     lyrics = args.lyrics
     if args.lyrics_from:
@@ -852,6 +873,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument(
         "--force", action="store_true",
         help="가사 중복 검사에 걸려도 강행(진짜 동명이곡일 때만)")
+    sp.add_argument(
+        "--new-version", action="store_true",
+        help="같은 제목이 있어도 새 행 생성 — 팬이 다른 가수를 직접 적은 커버·진짜 동명이곡만")
     sp.set_defaults(func=cmd_add_song)
 
     sp = sub.add_parser(
